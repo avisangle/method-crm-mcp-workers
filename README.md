@@ -198,24 +198,70 @@ See the Deployment section above for full instructions.
 
 ## Usage with Claude Desktop
 
-### Multi-Tenant Mode (Default)
+Claude Desktop uses stdio transport and requires [mcp-remote](https://www.npmjs.com/package/mcp-remote) as a proxy to connect to HTTP MCP servers.
 
-Provide your own credentials via headers:
+Add to your `claude_desktop_config.json`:
+
+### With API Key (Multi-Tenant Mode)
 
 ```json
 {
   "mcpServers": {
     "method-crm": {
-      "url": "https://method.avinashsangle.com/mcp",
-      "headers": {
-        "Authorization": "Bearer your_oauth_token_here"
-      }
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://method.avinashsangle.com/mcp",
+        "--header",
+        "X-Method-API-Key:your_api_key_here"
+      ]
     }
   }
 }
 ```
 
-Or with API Key:
+### With OAuth Token (Multi-Tenant Mode)
+
+```json
+{
+  "mcpServers": {
+    "method-crm": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://method.avinashsangle.com/mcp",
+        "--header",
+        "Authorization:Bearer your_oauth_token_here"
+      ]
+    }
+  }
+}
+```
+
+### Single-Tenant Mode
+
+```json
+{
+  "mcpServers": {
+    "method-crm": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://method.avinashsangle.com/mcp"
+      ]
+    }
+  }
+}
+```
+
+## Usage with Claude.ai (Web)
+
+Claude.ai supports HTTP MCP servers natively — no proxy needed:
+
+### With API Key
 
 ```json
 {
@@ -230,13 +276,16 @@ Or with API Key:
 }
 ```
 
-### Single-Tenant Mode
+### With OAuth Token
 
 ```json
 {
   "mcpServers": {
     "method-crm": {
-      "url": "https://method.avinashsangle.com/mcp"
+      "url": "https://method.avinashsangle.com/mcp",
+      "headers": {
+        "Authorization": "Bearer your_oauth_token_here"
+      }
     }
   }
 }
