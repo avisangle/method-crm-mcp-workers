@@ -134,11 +134,36 @@ npm run deploy
 
 > **Note**: Wrangler 4.x is required. The `agents` SDK (`createMcpHandler`) is not compatible with Wrangler 3.x.
 
-## Usage with Claude Desktop
+## Client Configuration
 
-Claude Desktop uses stdio transport and requires [mcp-remote](https://www.npmjs.com/package/mcp-remote) as a proxy to connect to HTTP MCP servers.
+### Claude Code (CLI)
 
-Add to your `claude_desktop_config.json`:
+Native HTTP support — no proxy needed. Run once to register globally:
+
+```bash
+claude mcp add --transport http method-crm https://method.avinashsangle.com/mcp \
+  --header "X-Method-API-Key:your_api_key_here"
+```
+
+Or add to `.mcp.json` in your project root:
+
+```json
+{
+  "mcpServers": {
+    "method-crm": {
+      "type": "http",
+      "url": "https://method.avinashsangle.com/mcp",
+      "headers": {
+        "X-Method-API-Key": "your_api_key_here"
+      }
+    }
+  }
+}
+```
+
+### Claude Desktop
+
+Requires [mcp-remote](https://www.npmjs.com/package/mcp-remote) as a proxy. Add to `claude_desktop_config.json`:
 
 ```json
 {
@@ -157,9 +182,13 @@ Add to your `claude_desktop_config.json`:
 }
 ```
 
-## Usage with Claude.ai (Web)
+Config file locations:
+- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
 
-Claude.ai supports HTTP MCP servers natively — no proxy needed:
+### Claude.ai (Web)
+
+Native HTTP support — no proxy needed. Add in Settings → Integrations:
 
 ```json
 {
@@ -169,6 +198,48 @@ Claude.ai supports HTTP MCP servers natively — no proxy needed:
       "headers": {
         "X-Method-API-Key": "your_api_key_here"
       }
+    }
+  }
+}
+```
+
+### Cursor
+
+Add to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project):
+
+```json
+{
+  "mcpServers": {
+    "method-crm": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://method.avinashsangle.com/mcp",
+        "--header",
+        "X-Method-API-Key:your_api_key_here"
+      ]
+    }
+  }
+}
+```
+
+### Windsurf
+
+Add to `~/.codeium/windsurf/model_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "method-crm": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://method.avinashsangle.com/mcp",
+        "--header",
+        "X-Method-API-Key:your_api_key_here"
+      ]
     }
   }
 }
