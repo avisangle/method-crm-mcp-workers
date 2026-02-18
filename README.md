@@ -1,6 +1,6 @@
 # Method CRM MCP Server for Cloudflare Workers
 
-A TypeScript-based Model Context Protocol (MCP) server for Method CRM, deployed on Cloudflare Workers with OAuth 2.1 authentication support.
+A TypeScript-based Model Context Protocol (MCP) server for Method CRM, deployed on Cloudflare Workers with API key authentication.
 
 ## Overview
 
@@ -18,9 +18,9 @@ This MCP server enables Claude Desktop and other MCP clients to interact with Me
   - Events: Create and manage event automation routines
   - API Keys: Manage API key access and permissions
 
-- **Dual Authentication**:
-  - API Key authentication (simple, for personal use)
-  - OAuth 2.1 with PKCE (secure, for production apps)
+- **API Key Authentication**:
+  - Pass your Method CRM API key via request header
+  - Supports `X-Method-API-Key: <key>` or `Authorization: APIKey <key>`
 
 - **Edge Deployment**:
   - Cloudflare Workers + `agents` SDK (`createMcpHandler`)
@@ -34,79 +34,40 @@ This MCP server enables Claude Desktop and other MCP clients to interact with Me
 
 - **Production Ready**:
   - Type-safe with TypeScript and Zod schemas
-  - Automatic token refresh
   - Rate limiting and retry logic with exponential backoff
   - Comprehensive error handling
 
 - **Multi-Tenant Support**:
-  - Single-tenant mode (server-owned credentials)
-  - Multi-tenant mode (client-provided credentials via headers) — **default**
-  - Stateless architecture for multi-tenant deployments
+  - Each client provides their own Method CRM API key via headers
+  - Stateless architecture — no credentials stored server-side
   - Support for custom Method CRM base URLs per tenant
 
 - **Safeguards for Destructive Operations**:
   - All CREATE, UPDATE, DELETE tools require `_skip_confirmation: true`
   - Field validation blocks system field modification
-  - Three fallback modes: `require_flag` (default), `allow_with_warning`, `block`
 
 - **AI Agent Discoverability**:
   - Rich JSON landing page at `/`
   - Full tool catalog at `/capabilities` and `/.well-known/mcp.json`
   - AI-friendly `/robots.txt`
 
-## Deployment Modes
+## How It Works
 
-This MCP server supports two deployment architectures:
+Clients provide their own Method CRM API key via a request header on every request. The server is stateless — no credentials are stored server-side.
 
-### Multi-Tenant Mode (Default)
+**Required header** (one of):
+- `X-Method-API-Key: <your_api_key>`
+- `Authorization: APIKey <your_api_key>`
 
-**Best for**: SaaS applications, multiple organizations, client-managed credentials
-
-**How it works**:
-- Clients provide their own Method CRM credentials via request headers
-- Server is stateless (no token storage)
-- Each request authenticated with client-provided credentials
-
-**Required Headers**:
-- `Authorization: Bearer <oauth_token>` OR `Authorization: APIKey <api_key>` OR `X-Method-API-Key: <api_key>`
-
-**Optional Headers**:
-- `X-Method-URL: https://rest.method.me` (default; override for custom deployments)
-
-**Configuration**: Set `DEPLOYMENT_MODE=multi-tenant` in `wrangler.toml` (this is the current default)
-
-**Client Configuration Example**:
-```json
-{
-  "mcpServers": {
-    "method-crm": {
-      "url": "https://method.avinashsangle.com/mcp",
-      "headers": {
-        "Authorization": "Bearer your_oauth_token_here"
-      }
-    }
-  }
-}
-```
-
-### Single-Tenant Mode
-
-**Best for**: Personal use, single organization, internal tools
-
-**How it works**:
-- Server stores and manages OAuth tokens or API keys
-- Tokens stored in Workers KV with automatic refresh
-- All clients share the same Method CRM credentials
-- OAuth flow handled by server (`/oauth/authorize`, `/oauth/callback`)
-
-**Configuration**: Set `DEPLOYMENT_MODE=single-tenant` in `wrangler.toml`
+**Optional header**:
+- `X-Method-URL: https://rest.method.me` (override for custom Method CRM deployments)
 
 ## Prerequisites
 
 - Node.js 18+ and npm
 - Cloudflare account (free tier works)
 - Method CRM account with API access
-- Method CRM OAuth application credentials (for OAuth flow)
+- Your Method CRM API key
 
 ## Installation
 
@@ -120,19 +81,6 @@ npm install
 ```
 
 ## Configuration
-
-### Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `API_BASE_URL` | Yes | Method CRM API base URL (default: `https://rest.method.me/api/v1`) |
-| `DEPLOYMENT_MODE` | Yes | `multi-tenant` or `single-tenant` |
-| `API_KEY` | Optional* | Your Method CRM API key (single-tenant only) |
-| `OAUTH_CLIENT_ID` | Optional* | OAuth application client ID (single-tenant only) |
-| `OAUTH_CLIENT_SECRET` | Optional* | OAuth application client secret (single-tenant only) |
-| `OAUTH_REDIRECT_URI` | Optional* | OAuth callback URL (single-tenant only) |
-
-*Either `API_KEY` OR OAuth credentials are required for single-tenant mode. Multi-tenant mode requires no server-side secrets.
 
 ### wrangler.toml
 
@@ -157,10 +105,6 @@ API_BASE_URL = "https://rest.method.me/api/v1"
 DEPLOYMENT_MODE = "multi-tenant"
 ```
 
-### OAuth Setup
-
-See the wrangler.toml comments for OAuth secret setup guidance.
-
 ## Development
 
 ```bash
@@ -184,25 +128,17 @@ npx wrangler kv:namespace create SCHEMAS
 
 # Update wrangler.toml with the generated namespace IDs
 
-# Set secrets (single-tenant mode only)
-npx wrangler secret put OAUTH_CLIENT_SECRET
-npx wrangler secret put API_KEY  # if using API key auth
-
 # Deploy to Cloudflare Workers (requires Wrangler 4.x)
 npm run deploy
 ```
 
 > **Note**: Wrangler 4.x is required. The `agents` SDK (`createMcpHandler`) is not compatible with Wrangler 3.x.
 
-See the Deployment section above for full instructions.
-
 ## Usage with Claude Desktop
 
 Claude Desktop uses stdio transport and requires [mcp-remote](https://www.npmjs.com/package/mcp-remote) as a proxy to connect to HTTP MCP servers.
 
 Add to your `claude_desktop_config.json`:
-
-### With API Key (Multi-Tenant Mode)
 
 ```json
 {
@@ -221,47 +157,9 @@ Add to your `claude_desktop_config.json`:
 }
 ```
 
-### With OAuth Token (Multi-Tenant Mode)
-
-```json
-{
-  "mcpServers": {
-    "method-crm": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "https://method.avinashsangle.com/mcp",
-        "--header",
-        "Authorization:Bearer your_oauth_token_here"
-      ]
-    }
-  }
-}
-```
-
-### Single-Tenant Mode
-
-```json
-{
-  "mcpServers": {
-    "method-crm": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "https://method.avinashsangle.com/mcp"
-      ]
-    }
-  }
-}
-```
-
 ## Usage with Claude.ai (Web)
 
 Claude.ai supports HTTP MCP servers natively — no proxy needed:
-
-### With API Key
 
 ```json
 {
@@ -270,21 +168,6 @@ Claude.ai supports HTTP MCP servers natively — no proxy needed:
       "url": "https://method.avinashsangle.com/mcp",
       "headers": {
         "X-Method-API-Key": "your_api_key_here"
-      }
-    }
-  }
-}
-```
-
-### With OAuth Token
-
-```json
-{
-  "mcpServers": {
-    "method-crm": {
-      "url": "https://method.avinashsangle.com/mcp",
-      "headers": {
-        "Authorization": "Bearer your_oauth_token_here"
       }
     }
   }
@@ -336,8 +219,7 @@ src/
 ├── auth/              # Authentication strategies
 │   ├── manager.ts     # Auth strategy pattern
 │   ├── apiKey.ts      # API Key authentication
-│   ├── oauth.ts       # OAuth 2.1 with PKCE
-│   └── context.ts     # User context extraction
+│   └── context.ts     # User context and header extraction
 ├── cache/             # Schema caching
 │   ├── types.ts       # Cache type definitions
 │   └── schemaCache.ts # Workers KV schema cache manager
@@ -365,9 +247,6 @@ src/
 | `GET /.well-known/mcp.json` | Standard MCP discovery (mirrors `/capabilities`) |
 | `GET /robots.txt` | AI-friendly server description |
 | `POST /mcp` | MCP protocol endpoint |
-| `GET /oauth/authorize` | OAuth 2.1 authorization (single-tenant) |
-| `GET /oauth/callback` | OAuth callback (single-tenant) |
-| `POST /oauth/refresh` | Token refresh (single-tenant) |
 
 ## Related Projects
 
@@ -375,25 +254,23 @@ src/
 
 ## Security
 
-- OAuth 2.1 with PKCE (Proof Key for Code Exchange)
-- State parameter for CSRF protection
-- Tokens stored in Workers KV (encrypted at rest)
-- Automatic token refresh
+- API keys transmitted only over HTTPS
+- No credentials stored server-side (stateless multi-tenant)
 - No secrets in logs or error messages
 - Destructive operations require explicit `_skip_confirmation: true` flag
 - Factory pattern (fresh `McpServer` per request) prevents cross-client data leaks
 
 ## Troubleshooting
 
-### OAuth Flow Not Working
-- Verify `OAUTH_REDIRECT_URI` matches your OAuth app configuration
-- Check that client ID and secret are correct
-- Ensure `TOKENS` KV namespace is created and bound in `wrangler.toml`
+### Authentication Failing
+- Verify your Method CRM API key is valid and active
+- Ensure the header format is correct: `X-Method-API-Key: <key>`
+- Check the key has the necessary permissions for the operations you're performing
 
 ### API Calls Failing
-- Verify API key or OAuth tokens are valid
-- Check Method CRM API status
-- Review error messages in Cloudflare dashboard
+- Verify API key has access to the table/resource being queried
+- Check Method CRM API status at https://developer.method.me
+- Review error messages in Cloudflare dashboard logs
 
 ### Destructive Operation Blocked
 - Add `"_skip_confirmation": true` to the tool arguments
