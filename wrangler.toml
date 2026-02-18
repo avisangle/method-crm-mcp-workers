@@ -1,0 +1,43 @@
+name = "method-crm-mcp-workers"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# Workers KV for token storage (OAuth)
+[[kv_namespaces]]
+binding = "TOKENS"
+id = "f6566f13ff7448d7b9eefc40749d062f"
+preview_id = "822cc77f92b542e4b695e8ea1dc4dd46"
+
+# Workers KV for schema caching
+[[kv_namespaces]]
+binding = "SCHEMAS"
+id = "da580517bf584de9b5a7b230cfb70a6e"
+preview_id = "92d5ac476d174777a696eb8a420b994b"
+
+# Environment variables (non-secret)
+[vars]
+API_BASE_URL = "https://rest.method.me/api/v1"
+OAUTH_AUTHORIZE_URL = "https://auth.method.me/connect/authorize"
+OAUTH_TOKEN_URL = "https://auth.method.me/connect/token"
+
+# Deployment mode: "single-tenant" or "multi-tenant"
+# - single-tenant: Server manages OAuth/API keys (default, backward compatible)
+# - multi-tenant: Clients provide credentials via request headers
+DEPLOYMENT_MODE = "multi-tenant"
+
+# Secrets (set via: wrangler secret put SECRET_NAME)
+# For single-tenant mode only:
+# - API_KEY (optional, for API key authentication)
+# - OAUTH_CLIENT_ID (required for OAuth)
+# - OAUTH_CLIENT_SECRET (required for OAuth)
+# - OAUTH_REDIRECT_URI (required for OAuth callback)
+#
+# For multi-tenant mode:
+# - No secrets needed - clients provide credentials via headers
+
+[build]
+command = "npm run build"
+
+[dev]
+port = 8787

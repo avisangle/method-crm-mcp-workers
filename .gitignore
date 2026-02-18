@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build outputs
+dist/
+.wrangler/
+.output/
+
+# Environment files
+.env
+.env.local
+.dev.vars
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Testing
+coverage/
+.nyc_output/
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+
+# Personal/Development
+.claude/
+.serena/
+*.backup
+*.backup-*
+*.old
+bug.md
+IMPLEMENTATION_SUMMARY.md
+SCHEMA_CACHE_SUMMARY.md
+decisions.md
+progress.md
