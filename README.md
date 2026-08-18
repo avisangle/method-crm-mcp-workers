@@ -1,3 +1,5 @@
+[![MseeP.ai Security Assessment Badge](https://mseep.net/pr/avisangle-method-crm-mcp-workers-badge.png)](https://mseep.ai/app/avisangle-method-crm-mcp-workers)
+
 # Method CRM MCP Server for Cloudflare Workers
 
 A TypeScript-based Model Context Protocol (MCP) server for Method CRM, deployed on Cloudflare Workers with API key authentication.
